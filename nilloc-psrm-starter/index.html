@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0B1F33">
+  <title>NILLOC | Patient Screening</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+</head>
+<body>
+  <div id="toast" class="toast" role="status"></div>
+
+  <section id="login-view" class="login-wrap">
+    <div class="login-card">
+      <div class="brand-mark">N<span>+</span></div>
+      <p class="eyebrow">NILLOC MEDICAL CENTER</p>
+      <h1>Patient Screening<br>Management</h1>
+      <p class="muted">Secure access for authorised clinic staff.</p>
+      <form id="login-form" class="stack">
+        <label>Email address<input id="login-email" type="email" required autocomplete="username" placeholder="name@nillocmedicalcenter.com"></label>
+        <label>Password<input id="login-password" type="password" required autocomplete="current-password" placeholder="Enter your password"></label>
+        <button class="btn primary full" type="submit">Sign in</button>
+      </form>
+      <p class="login-foot">Your Window to the Heart.</p>
+    </div>
+  </section>
+
+  <div id="app-view" class="app hidden">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark small">N<span>+</span></div>
+        <div><strong>NILLOC</strong><small>MEDICAL CENTER</small></div>
+      </div>
+      <div class="nav-label">WORKSPACE</div>
+      <nav>
+        <button class="nav-link active" data-page="dashboard"><span>▦</span> Dashboard</button>
+        <button class="nav-link" data-page="patients"><span>♙</span> Patients</button>
+        <button class="nav-link" data-page="screenings"><span>▤</span> Screening records</button>
+        <button class="nav-link" data-page="new-screening"><span>＋</span> New screening</button>
+        <button class="nav-link admin-only hidden" data-page="staff"><span>♧</span> Staff & access</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="user-mini"><div class="avatar" id="user-avatar">N</div><div><strong id="user-name">Staff member</strong><small id="user-role">Staff</small></div></div>
+        <button id="logout-btn" class="nav-link logout"><span>↪</span> Sign out</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button id="menu-toggle" class="icon-btn mobile-only" aria-label="Open menu">☰</button>
+        <div><p class="eyebrow">NILLOC MEDICAL CENTER</p><h2 id="page-title">Dashboard</h2></div>
+        <div class="top-actions"><span class="secure-label">● Secure workspace</span><button class="btn primary" id="top-new-screening">＋ New screening</button></div>
+      </header>
+
+      <section id="page-dashboard" class="page">
+        <div class="welcome-row"><div><h3>Good day</h3><p class="muted">Here is an overview of patient screening activity.</p></div><span class="date-chip" id="today-label"></span></div>
+        <div class="stats-grid">
+          <article class="stat-card"><span class="stat-icon">♙</span><p>Total patients</p><strong id="stat-patients">—</strong><small>Registered patients</small></article>
+          <article class="stat-card"><span class="stat-icon">▤</span><p>Total screenings</p><strong id="stat-screenings">—</strong><small>Screening visits recorded</small></article>
+          <article class="stat-card"><span class="stat-icon alert">↗</span><p>High BP flags</p><strong id="stat-highbp">—</strong><small>Requires clinical review</small></article>
+          <article class="stat-card"><span class="stat-icon teal">◉</span><p>Pending approval</p><strong id="stat-pending">—</strong><small>Reports awaiting authorisation</small></article>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><div><h3>Recent screening records</h3><p class="muted">Latest entries added to the system</p></div><button class="text-btn" data-go="screenings">View all →</button></div>
+          <div class="table-wrap"><table><thead><tr><th>Patient</th><th>Date</th><th>BP result</th><th>Status</th><th></th></tr></thead><tbody id="recent-table"><tr><td colspan="5" class="empty">Loading records…</td></tr></tbody></table></div>
+        </div>
+      </section>
+
+      <section id="page-patients" class="page hidden">
+        <div class="page-toolbar"><div><h3>Patient directory</h3><p class="muted">Search and manage registered patients.</p></div><button class="btn primary" id="add-patient-btn">＋ Register patient</button></div>
+        <div class="panel">
+          <div class="filter-row"><input id="patient-search" class="search" placeholder="Search name, patient number, email or WhatsApp…"><span id="patient-count" class="muted"></span></div>
+          <div class="table-wrap"><table><thead><tr><th>Patient number</th><th>Patient name</th><th>Age / gender</th><th>Contact</th><th>Registered</th><th></th></tr></thead><tbody id="patients-table"></tbody></table></div>
+        </div>
+      </section>
+
+      <section id="page-new-patient" class="page hidden">
+        <div class="page-toolbar"><div><h3>Register a patient</h3><p class="muted">Create a patient profile before recording a screening.</p></div><button class="btn secondary" data-go="patients">← Back to patients</button></div>
+        <form id="patient-form" class="panel form-panel">
+          <h4>Personal information</h4>
+          <div class="form-grid">
+            <label>Surname *<input name="surname" required maxlength="100"></label>
+            <label>Other names<input name="other_names" maxlength="150"></label>
+            <label>Age<input name="age" type="number" min="0" max="120"></label>
+            <label>Gender<select name="gender"><option value="">Select gender</option><option>Female</option><option>Male</option><option>Other</option><option>Not specified</option></select></label>
+            <label>Email address<input name="email" type="email"></label>
+            <label>WhatsApp number<input name="whatsapp_number" type="tel" placeholder="+233…"></label>
+          </div>
+          <div class="consent-box">
+            <label class="check"><input name="email_consent" type="checkbox"> Patient agrees to receive screening reports by email.</label>
+            <label class="check"><input name="whatsapp_consent" type="checkbox"> Patient agrees to receive screening reports through WhatsApp.</label>
+            <p class="hint">Record consent before sending health information. Consent for report delivery should be distinct from marketing consent.</p>
+          </div>
+          <div class="form-actions"><button type="button" class="btn secondary" data-go="patients">Cancel</button><button class="btn primary" type="submit">Save patient</button></div>
+        </form>
+      </section>
+
+      <section id="page-patient-profile" class="page hidden">
+        <div class="page-toolbar"><div><h3 id="profile-heading">Patient profile</h3><p id="profile-subtitle" class="muted"></p></div><div class="inline-actions"><button class="btn secondary" data-go="patients">← Patients</button><button class="btn primary" id="profile-new-screening">＋ New screening</button></div></div>
+        <div id="profile-details" class="profile-grid"></div>
+        <div class="panel"><div class="panel-head"><div><h3>Screening history</h3><p class="muted">All recorded visits for this patient.</p></div></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Blood pressure</th><th>Blood sugar</th><th>Approval</th><th></th></tr></thead><tbody id="profile-screenings"></tbody></table></div></div>
+      </section>
+
+      <section id="page-new-screening" class="page hidden">
+        <div class="page-toolbar"><div><h3>New screening</h3><p class="muted">Enter the measurements and clinical notes from this visit.</p></div><button class="btn secondary" data-go="screenings">← Screening records</button></div>
+        <form id="screening-form" class="panel form-panel">
+          <div class="form-section"><h4>Patient and visit</h4><div class="form-grid"><label class="span-2">Select patient *<select id="screen-patient" name="patient_id" required><option value="">Loading patients…</option></select></label><label>Screening date *<input name="screening_date" type="datetime-local" required></label><label>Nurse / staff name<input name="nurse_name" id="nurse-name"></label></div></div>
+          <div class="form-section"><h4>Blood pressure readings</h4><p class="hint">Record all three readings as taken. The clinician should determine which result and classification are appropriate for the report.</p>
+            <div class="reading-grid">
+              <div class="reading-head">Reading 1</div><div class="reading-head">Reading 2</div><div class="reading-head">Reading 3</div>
+              <div class="reading-cell"><label>Systolic (mmHg)<input name="bp1_systolic" type="number" min="0" step="0.1"></label><label>Diastolic (mmHg)<input name="bp1_diastolic" type="number" min="0" step="0.1"></label></div>
+              <div class="reading-cell"><label>Systolic (mmHg)<input name="bp2_systolic" type="number" min="0" step="0.1"></label><label>Diastolic (mmHg)<input name="bp2_diastolic" type="number" min="0" step="0.1"></label></div>
+              <div class="reading-cell"><label>Systolic (mmHg)<input name="bp3_systolic" type="number" min="0" step="0.1"></label><label>Diastolic (mmHg)<input name="bp3_diastolic" type="number" min="0" step="0.1"></label></div>
+            </div>
+            <div class="form-grid top-gap"><label>Final systolic (mmHg)<input name="final_systolic" type="number" min="0" step="0.1"></label><label>Final diastolic (mmHg)<input name="final_diastolic" type="number" min="0" step="0.1"></label><label>Clinical classification<select name="bp_classification"><option value="">Not classified</option><option>Normal</option><option>High blood pressure (Hypertension)</option><option>Low blood pressure (Hypotension)</option><option>Requires clinical review</option></select></label></div>
+          </div>
+          <div class="form-section"><h4>Blood sugar results</h4><div class="form-grid"><label>Fasting blood sugar (mmol/L)<input name="fbs_result" type="number" min="0" step="0.1"></label><label>FBS reference range<input name="fbs_reference_range" placeholder="As approved by clinical team"></label><label>Random blood sugar (mmol/L)<input name="rbs_result_1" type="number" min="0" step="0.1"></label><label>RBS reference range<input name="rbs_reference_range_1" placeholder="As approved by clinical team"></label><label>Second RBS result (optional)<input name="rbs_result_2" type="number" min="0" step="0.1"></label><label>Second RBS reference range<input name="rbs_reference_range_2"></label></div></div>
+          <div class="form-section"><h4>Clinical notes and authorisation</h4><label>Comments / follow-up instructions<textarea name="clinical_comments" rows="4" placeholder="Enter clinician-approved comments and follow-up instructions…"></textarea></label><p class="hint">New reports are saved as pending. An authorised administrator must approve the record before it is treated as an approved patient report.</p></div>
+          <div class="form-actions"><button type="button" class="btn secondary" data-go="dashboard">Cancel</button><button class="btn primary" type="submit">Save screening</button></div>
+        </form>
+      </section>
+
+      <section id="page-screenings" class="page hidden">
+        <div class="page-toolbar"><div><h3>Screening records</h3><p class="muted">Browse visits and report authorisation status.</p></div><button class="btn primary" data-go="new-screening">＋ New screening</button></div>
+        <div class="panel"><div class="filter-row"><input id="screening-search" class="search" placeholder="Search patient or patient number…"><select id="status-filter"><option value="">All statuses</option><option value="pending">Pending</option><option value="approved">Approved</option></select></div><div class="table-wrap"><table><thead><tr><th>Patient</th><th>Date</th><th>BP</th><th>FBS / RBS</th><th>Status</th><th></th></tr></thead><tbody id="screenings-table"></tbody></table></div></div>
+      </section>
+
+      <section id="page-screening-details" class="page hidden">
+        <div class="page-toolbar"><div><h3>Screening report</h3><p id="screening-detail-subtitle" class="muted"></p></div><div class="inline-actions"><button class="btn secondary" data-go="screenings">← Records</button><button class="btn primary" id="download-pdf">Download PDF</button></div></div>
+        <div id="screening-detail-content"></div>
+      </section>
+
+      <section id="page-staff" class="page hidden">
+        <div class="page-toolbar"><div><h3>Staff & access</h3><p class="muted">View staff accounts and their assigned roles.</p></div></div>
+        <div class="notice">Staff invitations and role changes should be performed through a trusted server-side admin function. This starter interface intentionally does not expose privileged account-creation keys in the browser.</div>
+        <div class="panel"><div class="table-wrap"><table><thead><tr><th>Staff member</th><th>Role</th><th>Account ID</th></tr></thead><tbody id="staff-table"></tbody></table></div></div>
+      </section>
+    </main>
+  </div>
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
